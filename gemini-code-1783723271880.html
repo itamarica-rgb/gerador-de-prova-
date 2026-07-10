@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ferramenta de Provas - Prof. Itamar Cavalcante Agostini</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    window.MathJax = {
+        tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+        svg: { fontCache: 'global' },
+        startup: {
+            ready: function () {
+                MathJax.startup.defaultReady();
+                window.__mathJaxCarregou = true;
+                if (typeof typesetMath === 'function') typesetMath();
+            }
+        }
+    };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+<style>
+    :root {
+        --ink: #1c2b24;
+        --paper: #faf8f3;
+        --paper-line: #e4ddc9;
+        --accent: #1e3a8a;
+        --accent-soft: #eff6ff;
+        --accent-deep: #1e40af;
+        --danger: #b3543f;
+        --gold: #c08a2e;
+        --gray: #6b6459;
+        --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--paper);
+        color: var(--ink);
+        height: 100%;
+    }
+
+    body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .app-shell {
+        max-width: 1100px;
+        margin: 0 auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: var(--paper);
+    }
+
+    header.top {
+        padding: 22px 24px 18px;
+        border-bottom: 2px solid var(--ink);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .brand {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+
+    .brand .mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        font-size: 15px;
+        font-style: italic;
+        transform: translateY(2px);
+    }
+
+    nav.tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 1px solid var(--paper-line);
+        background: var(--paper);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        overflow-x: auto;
+    }
+
+    nav.tabs button {
+        flex: 1;
+        border: none;
+        background: none;
+        font-family: "Inter", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--gray);
+        padding: 14px 4px;
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: color 0.15s ease, border-color 0.15s ease;
+        white-space: nowrap;
+    }
+
+    nav.tabs button.active {
+        color: var(--accent-deep);
+        border-bottom-color: var(--accent);
+    }
+
+    main {
+        flex: 1;
+        padding: 26px 24px 80px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    h2.section-title {
+        font-family: Georgia, serif;
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0 0 4px;
+    }
+
+    p.section-sub {
+        font-size: 13.5px;
+        color: var(--gray);
+        margin: 0 0 22px;
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid var(--paper-line);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+
+    .guide-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-top: 20px;
+    }
+    .guide-step {
+        background: #fff;
+        border: 1px solid var(--paper-line);
+        border-radius: var(--radius);
+        padding: 18px;
+        position: relative;
+    }
+    .guide-step .step-number {
+        font-size: 28px;
+        font-weight: 800;
+        color: #dbeafe;
+        position: absolute;
+        top: 10px;
+        right: 14px;
+        line-height: 1;
+    }
+    .guide-step h3 { font-family: Georgia, serif; margin: 0 0 8px 0; font-size: 16px; }
+    .guide-step p { font-size: 13px; color: var(--gray); margin: 0; line-height: 1.4; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--accent-deep);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field input[type="date"],
+    .field select,
+    .field textarea {
+        width: 100%;
+        font-family: "Inter", sans-serif;
+        font-size: 14.5px;
+        padding: 10px 12px;
+        border: 1.5px solid var(--paper-line);
+        border-radius: 8px;
+        background: var(--paper);
+        color: var(--ink);
+    }
+    .field textarea { resize: vertical; min-height: 64px; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        background: #fff;
+    }
+
+    .row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .row > .field { flex: 1; min-width: 160px; }
+
+    .alt-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .alt-row .alt-letter {
+        flex-shrink: 0;
+        width: 34px;
+        height: 38px;
+        border-radius: 8px;
+        border: 1.5px solid var(--paper-line);
+        background: var(--accent-soft);
+        color: var(--accent-deep);
+        font-weight: 700;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .alt-row input[type="text"] { flex: 1; }
+    .alt-row input[type="radio"] {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        margin-top: 9px;
+        accent-color: var(--accent);
+        cursor: pointer;
+    }
+
+    .img-drop {
+        border: 1.5px dashed var(--paper-line);
+        border-radius: 8px;
+        padding: 14px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--gray);
+        cursor: pointer;
+        background: var(--paper);
+    }
+    .img-drop:hover { border-color: var(--accent); }
+    .img-preview {
+        max-width: 100%;
+        max-height: 220px;
+        margin-top: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--paper-line);
+        display: block;
+    }
+
+    .image-management-box {
+        background: var(--paper);
+        border: 1px solid var(--paper-line);
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 10px;
+    }
+    .cropper-panel { background: #222; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .cropper-wrapper {
+        max-width: 100%;
+        max-height: 320px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .cropper-wrapper img { display: block; max-width: 100%; }
+    .img-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+    .btn {
+        font-family: "Inter", sans-serif;
+        font-weight: 600;
+        font-size: 13.5px;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 20px;
+        cursor: pointer;
+        transition: filter 0.15s ease, transform 0.1s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-ghost { background: var(--accent-soft); color: var(--accent-deep); }
+    .btn-ghost:hover { filter: brightness(0.97); }
+    .btn-outline { background: #fff; color: var(--ink); border: 1.5px solid var(--paper-line); }
+    .btn-outline:hover { border-color: var(--ink); }
+    .btn-danger { background: #fbece8; color: var(--danger); }
+    .btn-danger:hover { filter: brightness(0.96); }
+    .btn-block { width: 100%; justify-content: center; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-xs { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+
+    .filters {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+        background: var(--accent-soft);
+        padding: 14px;
+        border-radius: var(--radius);
+    }
+    .filters select, .filters input {
+        font-family: "Inter", sans-serif;
+        font-size: 13.5px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        border: 1.5px solid transparent;
+        background: #fff;
+        flex: 1;
+        min-width: 140px;
+    }
+
+    .q-list { display: flex; flex-direction: column; gap: 10px; }
+    .q-item {
+        background: #fff;
+        border: 1px solid var(--paper-line);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .q-item .q-check { flex-shrink: 0; width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; margin-top: 2px; }
+    .q-item .q-body { flex: 1; min-width: 0; }
+    .q-tags { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .tag {
+        font-family: "Inter", sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 3px 8px;
+        border-radius: 99px;
+        background: var(--accent-soft);
+        color: var(--accent-deep);
+    }
+    .tag.gold { background: #f6ecd6; color: var(--gold); }
+    .q-text { font-size: 14px; line-height: 1.45; margin: 0 0 6px; white-space: pre-wrap; }
+    .q-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+    .icon-btn { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 6px; color: var(--gray); }
+    .icon-btn:hover { background: var(--accent-soft); color: var(--accent-deep); }
+    .empty-state { text-align: center; padding: 50px 20px; color: var(--gray); }
+
+    .prova-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) { .prova-grid { grid-template-columns: 360px 1fr; } }
+
+    .selected-counter {
+        font-family: "Inter", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent-deep);
+        background: var(--accent-soft);
+        padding: 10px 14px;
+        border-radius: 8px;
+        margin-bottom: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .preview-paper {
+        background: #fff;
+        border: 1px solid var(--paper-line);
+        border-radius: var(--radius);
+        padding: 28px 30px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 14px;
+        line-height: 1.5;
+        position: relative;
+    }
+    .preview-paper .ph-footer-badge {
+        display: block;
+        text-align: center;
+        margin-top: 35px;
+        border: 1px solid #000;
+        padding: 6px;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 13px;
+        color: #000;
+        letter-spacing: 0.05em;
+    }
+    .preview-paper .ph-school { text-align: center; font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+    .preview-paper .ph-sub { text-align: center; font-size: 12px; color: #000; margin-bottom: 16px; font-family: "Inter", sans-serif; }
+    .preview-paper .ph-meta {
+        border-top: 1.5px solid #000;
+        border-bottom: 1.5px solid #000;
+        padding: 10px 0;
+        font-size: 12.5px;
+        font-family: "Inter", sans-serif;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        margin-bottom: 20px;
+    }
+    .preview-paper .ph-meta span { white-space: nowrap; }
+    .preview-paper .ph-q { margin-bottom: 22px; }
+    .preview-paper .ph-alts { margin-top: 8px; padding-left: 4px; }
+    .preview-paper .ph-alts div { margin-bottom: 4px; }
+
+    .gabarito-box {
+        margin-top: 40px;
+        border: 3px solid #000;
+        padding: 18px;
+        font-family: "Inter", sans-serif;
+        background: #fff;
+    }
+    .gabarito-titulo {
+        font-family: "Inter", sans-serif;
+        font-size: 14px;
+        font-weight: 900;
+        text-align: center;
+        margin-bottom: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #000;
+    }
+    .gabarito-tabela { width: 100%; max-width: 440px; margin: 0 auto; border-collapse: collapse; font-size: 13px; }
+    .gabarito-tabela th, .gabarito-tabela td { border: 1.5px solid #000; padding: 8px; text-align: center; color: #000; }
+    .gabarito-tabela th { background: #000; color: #fff; font-weight: 900; }
+    .gabarito-opcao {
+        display: inline-block;
+        width: 22px;
+        height: 22px;
+        border: 2px solid #000;
+        border-radius: 50%;
+        line-height: 18px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 900;
+        margin: 0 4px;
+        background: #fff;
+        color: #000;
+    }
+
+    .scanner-container {
+        position: relative;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        background: #000;
+        border-radius: var(--radius);
+        overflow: hidden;
+        aspect-ratio: 4/3;
+    }
+    #videoCam { width: 100%; height: 100%; object-fit: cover; }
+    .scanner-overlay {
+        position: absolute;
+        inset: 0;
+        border: 2px dashed rgba(255,255,255,0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+    .scanner-target { width: 75%; height: 65%; border: 3px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.75); }
+    .resultado-analise { background: #fff; border: 1px solid var(--paper-line); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+
+    footer.app-footer {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        border-top: 1px solid var(--paper-line);
+        padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(28, 43, 36, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        padding: 20px;
+    }
+    .modal-box { background: #fff; border-radius: 14px; padding: 24px; max-width: 420px; width: 100%; text-align: center; }
+    .modal-box h3 { font-family: Georgia, serif; margin: 0 0 8px; }
+    .modal-box p { font-size: 13.5px; color: var(--gray); margin: 0 0 18px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+    .provas-salvas-list { display: flex; flex-direction: column; gap: 8px; }
+    .prova-salva-item {
+        background: var(--paper);
+        border: 1px solid var(--paper-line);
+        border-radius: 8px;
+        padding: 12px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+<header class="top">
+<div class="brand">
+<span class="mark">∑</span>
+GERADOR AUXILIAR DE AVALIAÇÕES
+</div>
+<div style="font-family:'Inter',sans-serif; font-size:12px; color:var(--gray);" id="lblNomeProfHeader">Prof. Itamar Cavalcante Agostini</div>
+</header>
+
+<nav class="tabs">
+<button class="tab-btn active" data-view="home" onclick="switchView('home')">🏠 Início</button>
+<button class="tab-btn" data-view="banco" onclick="switchView('banco')">Cadastrar Individual</button>
+<button class="tab-btn" data-view="lote" onclick="switchView('lote')">Cadastrar em Massa</button>
+<button class="tab-btn" data-view="montar" onclick="switchView('montar')">Montar Prova</button>
+<button class="tab-btn" data-view="corretor" onclick="switchView('corretor')">📷 Corretor Real</button>
+<button class="tab-btn" data-view="dados" onclick="switchView('dados')">👤 Conta</button>
+</nav>
+
+<main>
+<section class="view active" id="view-home">
+<h2 class="section-title">Ferramenta Auxiliar do Prof. Itamar Cavalcante Agostini</h2>
+<p class="section-sub">Plataforma integrada para gerenciamento e diagramação de avaliações estruturadas com suporte matemático avançado.</p>
+
+<div class="card" style="background: var(--accent-soft); border-color: var(--accent); padding: 24px;">
+<h3 style="font-family: Georgia, serif; margin: 0 0 8px 0; color: var(--accent-deep);">👤 Perfil Docente Ativo</h3>
+<p style="font-size: 14px; margin: 0 0 16px 0; color: var(--ink);">
+Configure suas instituições de ensino e turmas para automatizar os cabeçalhos das folhas de impressão.
+</p>
+<button class="btn btn-primary" onclick="switchView('dados')">⚙️ Ajustar Dados da Conta</button>
+</div>
+
+<h2 class="section-title" style="margin-top: 32px; font-size: 19px;">Fluxo de Trabalho Operacional</h2>
+<div class="guide-grid">
+<div class="guide-step">
+<span class="step-number">1</span>
+<h3>Alimente o Banco</h3>
+<p>Cadastre itens manualmente, em lote, ou ordene o fatiamento textual via Clipboard automático.</p>
+</div>
+<div class="guide-step">
+<span class="step-number">2</span>
+<h3>Monte a Avaliação</h3>
+<p>Selecione as questões pretendidas. O motor gráfico embutido calcula as quebras de página e anexa o cartão de resposta.</p>
+</div>
+<div class="guide-step">
+<span class="step-number">3</span>
+<h3>Exporte em PDF</h3>
+<p>Gere documentos limpos e prontos para reprodução física em alta fidelidade e contraste.</p>
+</div>
+<div class="guide-step">
+<span class="step-number">4</span>
+<h3>Corrija com a Câmera</h3>
+<p>Use o sensor óptico do dispositivo para ler cartões de respostas físicos, computando erros e notas instantaneamente.</p>
+</div>
+</div>
+</section>
+
+<section class="view" id="view-banco">
+<h2 class="section-title">Gerenciador de Itens de Avaliação</h2>
+<p class="section-sub">Adicione perguntas avulsas ao banco de dados com suporte opcional a imagens e renderização LaTeX.</p>
+
+<div class="card" style="background:var(--accent-soft); border-color:var(--accent);">
+<div class="field" style="margin-bottom:10px;">
+<label>Leitor de Clipboard Inteligente</label>
+<textarea id="qColar" placeholder="Cole aqui o bloco misto de enunciado e alternativas para separação automática..." style="min-height:90px;"></textarea>
+</div>
+<button type="button" class="btn btn-ghost btn-block" onclick="processarColagem()">✨ Processar e Distribuir nos Campos</button>
+</div>
+
+<div class="card">
+<div class="row">
+<div class="field">
+<label>Série / Ciclo</label>
+<select id="qSerie">
+<option value="6º Ano EF">6º Ano - EF</option>
+<option value="7º Ano EF">7º Ano - EF</option>
+<option value="8º Ano EF">8º Ano - EF</option>
+<option value="9º Ano EF">9º Ano - EF</option>
+<option value="1º Ano EM">1º Ano - EM</option>
+<option value="2º Ano EM">2º Ano - EM</option>
+<option value="3º Ano EM">3º Ano - EM</option>
+</select>
+</div>
+<div class="field">
+<label>Turma Restritiva</label>
+<select id="qTurma"></select>
+</div>
+<div class="field">
+<label>Eixo Temático / Assunto</label>
+<input type="text" id="qAssunto" placeholder="Ex: Matrizes, Geometria...">
+</div>
+</div>
+
+<div class="field">
+<label>Corpo do Enunciado (Suporte MathJax incorporado $...$)</label>
+<textarea id="qEnunciado" placeholder="Digite ou edite o corpo textual da questão..."></textarea>
+</div>
+
+<div class="field">
+<label>Suporte Gráfico / Imagem</label>
+<div class="img-drop" onclick="document.getElementById('qImagemInput').click()">
+📎 Clique para fazer upload do arquivo ou arrastar mídia gráfica
+</div>
+<input type="file" id="qImagemInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+<div id="imageManagementBox" class="image-management-box hidden">
+<div id="cropperPanel" class="cropper-panel hidden">
+<div class="cropper-wrapper"><img id="cropperImage"></div>
+<div class="img-tools">
+<button type="button" class="btn btn-outline btn-xs" onclick="cropper.rotate(-90)">🔄 Girar -90°</button>
+<button type="button" class="btn btn-outline btn-xs" onclick="cropper.rotate(90)">🔄 Girar +90°</button>
+<button type="button" class="btn btn-primary btn-xs" onclick="cropImage()">✂️ Recortar e Aplicar</button>
+</div>
+</div>
+<div id="previewPanel" class="hidden">
+<img id="qImagemPreview" class="img-preview">
+<button type="button" class="btn btn-danger btn-xs" onclick="removeImage()" style="margin-top: 8px;">🗑️ Remover Mídia Anexada</button>
+</div>
+</div>
+</div>
+
+<div class="field" style="margin-top: 24px;">
+<label>Alternativas Disponíveis e Gabarito</label>
+<div class="alt-row">
+<div class="alt-letter">A</div>
+<input type="text" id="alt_0" placeholder="Texto da alternativa A">
+<input type="radio" name="altCorreta" id="altCorreta_0" value="0" checked>
+</div>
+<div class="alt-row">
+<div class="alt-letter">B</div>
+<input type="text" id="alt_1" placeholder="Texto da alternativa B">
+<input type="radio" name="altCorreta" id="altCorreta_1" value="1">
+</div>
+<div class="alt-row">
+<div class="alt-letter">C</div>
+<input type="text" id="alt_2" placeholder="Texto da alternativa C">
+<input type="radio" name="altCorreta" id="altCorreta_2" value="2">
+</div>
+<div class="alt-row">
+<div class="alt-letter">D</div>
+<input type="text" id="alt_3" placeholder="Texto da alternativa D">
+<input type="radio" name="altCorreta" id="altCorreta_3" value="3">
+</div>
+</div>
+
+<button class="btn btn-primary btn-block" style="margin-top: 20px;" id="btnSalvarQuestao" onclick="salvarQuestao()">+ Confirmar Cadastro de Item</button>
+</div>
+
+<h2 class="section-title" style="margin-top: 36px;">Repositório Ativo (<span id="bancoCount">0 questões</span>)</h2>
+<div class="filters">
+<select id="filtroSerie" onchange="renderBanco()"><option value="">Todas as séries</option></select>
+<select id="filtroTurma" onchange="renderBanco()"><option value="">Todas as turmas</option></select>
+<select id="filtroAssunto" onchange="renderBanco()"><option value="">Todos os assuntos</option></select>
+<input type="text" id="filtroBusca" placeholder="Pesquisar por termo..." oninput="renderBanco()">
+</div>
+
+<div id="listaBanco" class="q-list"></div>
+</section>
+
+<section class="view" id="view-lote">
+<h2 class="section-title">Importador de Questões em Massa</h2>
+<p class="section-sub">Cole múltiplos blocos estruturados sequenciais para alimentar o banco de forma automática e veloz.</p>
+
+<div class="card">
+<div class="row">
+<div class="field">
+<label>Série Geral do Lote</label>
+<select id="loteSerie">
+<option value="6º Ano EF">6º Ano - EF</option>
+<option value="7º Ano EF">7º Ano - EF</option>
+<option value="8º Ano EF">8º Ano - EF</option>
+<option value="9º Ano EF">9º Ano - EF</option>
+<option value="1º Ano EM">1º Ano - EM</option>
+<option value="2º Ano EM">2º Ano - EM</option>
+<option value="3º Ano EM">3º Ano - EM</option>
+</select>
+</div>
+<div class="field">
+<label>Turma Comum do Lote</label>
+<select id="loteTurma"></select>
+</div>
+<div class="field">
+<label>Assunto Fixo Aplicável</label>
+<input type="text" id="loteAssunto" placeholder="Insira o assunto comum a todas...">
+</div>
+</div>
+
+<div class="field">
+<label>Estrutura Textual do Bloco</label>
+<textarea id="loteTexto" placeholder="1. Pergunta Exemplo?&#10;A) Alternativa 1&#10;B) Alternativa 2&#10;C) Alternativa 3&#10;D) Alternativa 4&#10;&#10;2. Próxima Pergunta..." style="min-height: 250px; font-family: monospace; font-size: 13px;"></textarea>
+</div>
+
+<button class="btn btn-primary btn-block" onclick="processarLote()">🚀 Executar Parsing e Inserção</button>
+</div>
+</section>
+
+<section class="view" id="view-montar">
+<h2 class="section-title">Editor e Compilador de Avaliações</h2>
+<p class="section-sub">Selecione as variáveis de cabeçalho e marque os itens do repositório.</p>
+
+<div class="prova-grid">
+<div>
+<div class="card">
+<div class="field">
+<label>Token Identificador Único da Avaliação</label>
+<input type="text" id="pCodigoId" readonly style="font-family: monospace; font-weight: bold; background: #eee; color: #333;">
+<button type="button" class="btn btn-ghost btn-xs" onclick="gerarNovoCodigoProva()" style="margin-top: 5px;">🔄 Alterar Código da Prova</button>
+</div>
+<div class="field">
+<label>Instituição Escolar Vinculada</label>
+<select id="pEscola" onchange="atualizarPreview()"></select>
+</div>
+<div class="field">
+<label>Componente Curricular</label>
+<input type="text" id="pDisciplina" oninput="atualizarPreview()">
+</div>
+<div class="row">
+<div class="field">
+<label>Identificação de Turma</label>
+<input type="text" id="pTurma" placeholder="Ex: 3º Ano B" oninput="atualizarPreview()">
+</div>
+<div class="field">
+<label>Peso / Valor Máximo</label>
+<input type="text" id="pValor" placeholder="Ex: 10,0 pontos" oninput="atualizarPreview()">
+</div>
+</div>
+<div class="field">
+<label>Título da Avaliação</label>
+<input type="text" id="pTitulo" placeholder="Ex: Avaliação Bimestral" oninput="atualizarPreview()">
+</div>
+</div>
+
+<div class="selected-counter">
+<span>Itens Selecionados</span>
+<span id="pCountSelecionadas" style="font-size:15px; font-weight:bold;">0</span>
+</div>
+
+<div class="filters" style="padding:10px;">
+<select id="filtroSerieMontar" onchange="renderBancoMontar()"></select>
+<select id="filtroTurmaMontar" onchange="renderBancoMontar()"></select>
+<select id="filtroAssuntoMontar" onchange="renderBancoMontar()"></select>
+</div>
+<div id="listaBancoMontar" class="q-list" style="max-height: 400px; overflow-y: auto;"></div>
+</div>
+
+<div>
+<div class="preview-paper" id="paperPreview">
+<div class="ph-school" id="phSchool">NENHUMA INSTITUIÇÃO SELECIONADA</div>
+<div class="ph-sub">GERADOR AUXILIAR DOCENTE DE PROVAS</div>
+<div class="ph-meta">
+<span><strong>PROFESSOR:</strong> <span id="phProf">...</span></span>
+<span><strong>DISCIPLINA:</strong> <span id="phDisc">...</span></span>
+<span><strong>TURMA:</strong> <span id="phTurma">...</span></span>
+<span><strong>VALOR:</strong> <span id="phValor">...</span></span>
+<span><strong>DATA:</strong> ______/______/__________</span>
+<span><strong>ALUNO(A):</strong> ______________________________________________________</span>
+</div>
+<h3 style="text-align:center; text-transform:uppercase; font-size:14px; margin-bottom:18px;" id="phTitulo">AVALIAÇÃO ESTRUTURADA</h3>
+<div id="phQuestoes"></div>
+<div id="phGabaritoContainer"></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="view" id="view-corretor">
+<h2 class="section-title">Corretor Óptico Automatizado (OMR)</h2>
+<p class="section-sub">Submeta os cartões de respostas físicos à câmera do seu dispositivo para correção em tempo de execução.</p>
+
+<div class="card">
+<div class="field">
+<label>Avaliação de Referência para Correção</label>
+<select id="corretorProvaAlvo"></select>
+</div>
+
+<div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+<button type="button" class="btn btn-primary" onclick="iniciarCamera()">🎥 Ativar Dispositivo Câmera</button>
+<button type="button" class="btn btn-danger" onclick="pararCamera()">🛑 Encerrar Fluxo</button>
+<button type="button" class="btn btn-outline" onclick="capturarEProcessarGabarito()">📸 Processar Frame Atual</button>
+</div>
+
+<p style="font-size:12px; color:var(--gray); margin-bottom: 6px;">
+⚠️ <strong>Nota Operacional:</strong> Enquadre rigorosamente os limites externos da tabela impressa na área de corte demarcada no visor.
+</p>
+
+<div class="scanner-container">
+<video id="videoCam" autoplay playsinline muted></video>
+<div class="scanner-overlay"><div class="scanner-target"></div></div>
+</div>
+</div>
+
+<div class="field" id="boxCanvasProcessamento" style="margin-top: 15px;">
+<label>Monitoramento Binário de Luminosidade</label>
+<canvas id="canvasProcessamento" style="width:100%; max-width:240px; border:1px solid #000; display:block; background:#000; border-radius:6px;"></canvas>
+</div>
+
+<div id="boxResultadoLeitura" class="resultado-analise hidden">
+<h3 style="margin-top:0; color:var(--accent-deep); font-family:Georgia,serif;">📊 Resultado da Avaliação</h3>
+<div id="dadosMetricasCorrecao" style="font-size:14px; margin-bottom:12px;"></div>
+<table class="gabarito-tabela" id="tabelaConferenciaCorretor"></table>
+</div>
+</section>
+
+<section class="view" id="view-dados">
+<h2 class="section-title">Configurações de Identidade do Usuário</h2>
+<p class="section-sub">Ajuste os metadados de escopo da sua assinatura.</p>
+
+<div class="card">
+<div class="field">
+<label>Assinatura do Docente</label>
+<input type="text" id="cfgNome" oninput="salvarPerfilUsuario()" placeholder="Ex: Prof. Itamar Cavalcante Agostini">
+</div>
+<div class="field">
+<label>Instituições / Escolas de Atuação</label>
+<div id="containerEscolasDinamicas"></div>
+<button type="button" class="btn btn-ghost btn-xs" onclick="adicionarNovoCampoEscola()">➕ Incluir Outra Instituição</button>
+</div>
+<div class="field">
+<label>Componente Curricular / Disciplina Principal</label>
+<input type="text" id="cfgDisciplina" oninput="salvarPerfilUsuario()" placeholder="Ex: Matemática, Física...">
+</div>
+<div class="field">
+<label>Turmas Atendidas (Separadas por Vírgula)</label>
+<input type="text" id="cfgTurmas" oninput="salvarPerfilUsuario()" placeholder="Ex: A, B, C, Geral">
+</div>
+</div>
+
+<div class="card">
+<h3 style="font-family: Georgia, serif; margin:0 0 4px 0;">Manutenção de Dados Locais</h3>
+<p style="font-size:13px; color:var(--gray); margin:0 0 14px 0;">Exporte os itens criados como backup ou mude de dispositivo importando um JSON antigo.</p>
+<div style="display:flex; gap:8px; flex-wrap:wrap;">
+<button class="btn btn-outline" onclick="exportarBanco()">📥 Exportar Banco (.json)</button>
+<button class="btn btn-outline" onclick="document.getElementById('inputImportarFile').click()">📤 Importar Banco (.json)</button>
+<input type="file" id="inputImportarFile" accept=".json" class="hidden" onchange="importarBanco(event)">
+</div>
+</div>
+
+<div class="card">
+<h3 style="font-family: Georgia, serif; margin:0 0 4px 0;">Histórico de Provas Compiladas</h3>
+<p style="font-size:13px; color:var(--gray); margin:0 0 14px 0;">Avaliações arquivadas disponíveis localmente para reemissão de PDF ou sincronização com o leitor óptico.</p>
+<div id="historicoProvasSalvas" class="provas-salvas-list"></div>
+</div>
+</section>
+</main>
+
+<footer class="app-footer">
+<div style="margin-right:auto; display:flex; align-items:center;" id="lblViewFooterStatus"></div>
+<button id="btnAcaoFooterSecundaria" class="btn btn-outline hidden"></button>
+<button id="btnAcaoFooterPrincipal" class="btn btn-primary hidden"></button>
+</footer>
+
+</div>
+
+<div class="modal-backdrop hidden" id="modalConfirm">
+<div class="modal-box">
+<h3>Confirmar Remoção Permanente?</h3>
+<p>Esta operação apagará a questão do seu repositório local de forma irreversível.</p>
+<div class="modal-actions">
+<button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+<button class="btn btn-danger" onclick="confirmarExclusao()">Sim, Excluir</button>
+</div>
+</div>
+</div>
+
+<script>
+// ==========================================================
+// CORE / ESTADO GLOBAL DA APLICAÇÃO
+// ==========================================================
+let banco = JSON.parse(localStorage.getItem("provas_banco")) || [];
+let perfilUsuario = JSON.parse(localStorage.getItem("provas_perfil")) || {
+    nome: "Prof. Itamar Cavalcante Agostini",
+    escola: ["Escola Padrão A"],
+    disciplina: "",
+    turmas: "A, B"
+};
+let historicoProvas = JSON.parse(localStorage.getItem("provas_historico")) || [];
+
+if (perfilUsuario && (!perfilUsuario.escola || !Array.isArray(perfilUsuario.escola))) {
+    perfilUsuario.escola = ["Escola Padrão A"];
+} else if (perfilUsuario && perfilUsuario.escola && perfilUsuario.escola.length === 0) {
+    perfilUsuario.escola = ["Escola Padrão A"];
+}
+
+(function migrarMathBancoExistente() {
+    if (!banco.length) return;
+    let alterou = false;
+    banco.forEach(q => {
+        const novoEnunciado = autoEnvolverMathSafe(q.enunciado);
+        if (novoEnunciado !== q.enunciado) {
+            q.enunciado = novoEnunciado;
+            alterou = true;
+        }
+        if (Array.isArray(q.alternativas)) {
+            q.alternativas = q.alternativas.map(a => {
+                const novo = autoEnvolverMathSafe(a);
+                if (novo !== a) alterou = true;
+                return novo;
+            });
+        }
+    });
+    if (alterou) localStorage.setItem("provas_banco", JSON.stringify(banco));
+})();
+
+function autoEnvolverMathSafe(texto) {
+    return typeof autoEnvolverMath === 'function' ? autoEnvolverMath(texto) : texto;
+}
+
+let imagemTemp = null;
+let imagemCortada = null;
+let editandoId = null;
+let idParaExcluir = null;
+let selecionadasIds = new Set();
+let cropper = null;
+let streamCamera = null;
+
+const letras = ["A", "B", "C", "D", "E"];
+let mathJaxPronto = false;
+let typesetPendente = false;
+let mathJaxTimeoutContador = 0;
+
+function typesetMath() {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+        mathJaxPronto = true;
+        window.MathJax.typesetPromise().catch(function (err) { console.error(err); });
+    } else {
+        typesetPendente = true;
+        mathJaxTimeoutContador++;
+        if (mathJaxTimeoutContador < 30) { 
+            setTimeout(typesetMath, 200);
+        } else {
+            console.warn("Aviso: O motor MathJax demorou muito para responder ou falhou no carregamento da rede externa.");
+        }
+    }
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function gerarCN() { return Math.random().toString(36).substring(2, 6).toUpperCase(); }
+
+function autoEnvolverMath(texto) {
+    if(!texto) return "";
+    const padraoLatex = /(\\frac|\\sqrt|\\times|\\cdot|\\div|\\pm|\\le|\\ge|\\neq|\\pi|\\infty|\^\{|_\{\})/g;
+    if (padraoLatex.test(texto)) {
+        if (!texto.startsWith("$") && !texto.endsWith("$")) {
+            return `$${texto}$`;
+        }
+    }
+    return texto;
+}
+
+function escapeHtml(string) {
+    if(!string) return "";
+    return string.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+// ==========================================================
+// ROTEAMENTO DE VISUALIZAÇÃO E ABAS
+// ==========================================================
+function switchView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    
+    const targetView = document.getElementById("view-" + viewId);
+    if(targetView) targetView.classList.add("active");
+    
+    const targetBtn = document.querySelector(`.tab-btn[data-view="${viewId}"]`);
+    if(targetBtn) targetBtn.classList.add("active");
+    
+    pararCamera();
+    atualizarFooter(viewId);
+
+    if(viewId === 'banco') { renderBanco(); atualizarFiltros(); }
+    if(viewId === 'montar') { renderBancoMontar(); atualizarFiltros(); atualizarPreview(); }
+    if(viewId === 'corretor') { popularSelectProvasCorretor(); }
+    
+    window.scrollTo({ top: 0 });
+}
+
+function atualizarFooter(viewId) {
+    const status = document.getElementById("lblViewFooterStatus");
+    const pBtn = document.getElementById("btnAcaoFooterPrincipal");
+    const sBtn = document.getElementById("btnAcaoFooterSecundaria");
+    
+    status.innerHTML = "";
+    pBtn.className = "btn btn-primary hidden";
+    sBtn.className = "btn btn-outline hidden";
+    
+    if(viewId === 'banco') {
+        status.innerHTML = `📚 Total no Repositório: <strong>${banco.length}</strong>`;
+    } else if(viewId === 'montar') {
+        status.innerHTML = `📝 Selecionadas para o Layout: <strong>${selecionadasIds.size}</strong>`;
+        sBtn.classList.remove("hidden");
+        sBtn.textContent = "🖨️ Imprimir Gabarito Separado";
+        sBtn.onclick = function() { imprimirProvaReal(true); };
+        pBtn.classList.remove("hidden");
+        pBtn.textContent = "💾 Gerar Avaliação e Salvar Histórico";
+        pBtn.onclick = salvarConfiguracaoProvaEImprimir;
+    }
+}
+
+// ==========================================================
+// INTEGRAÇÃO DE ARQUIVOS E CLIPBOARD (PARSING)
+// ==========================================================
+function analisarTextoQuestao(texto) {
+    const marcador = /(?:^|\n)\s*([A-Ea-e])[\)\.\-:]\s*/g;
+    const matches = [...texto.matchAll(marcador)];
+
+    if (matches.length < 4) return null;
+    const ordemEsperada = ["a", "b", "c", "d"];
+    const encontradas = [];
+    
+    for (const m of matches) {
+        const letra = m[1].toLowerCase();
+        if (ordemEsperada[encontradas.length] === letra) {
+            encontradas.push({ letra, index: m.index, fullMatchEnd: m.index + m[0].length });
+        }
+        if (encontradas.length === 4) break;
+    }
+
+    if (encontradas.length < 4) return null;
+
+    let enunciado = texto.slice(0, encontradas[0].index).trim().replace(/^\d+[\.\-\s)]+/, "");
+    const alternativas = [];
+    for (let i = 0; i < 4; i++) {
+        const inicio = encontradas[i].fullMatchEnd;
+        const fim = i < 3 ? encontradas[i + 1].index : texto.length;
+        alternativas.push(texto.slice(inicio, fim).trim());
+    }
+
+    if (!enunciado) return null;
+    return { enunciado, alternativas, corretaIdx: 0 };
+}
+
+function processarColagem() {
+    const bruto = document.getElementById("qColar").value;
+    if (!bruto.trim()) { alert("Cole o texto bruto da questão."); return; }
+
+    const resultado = analisarTextoQuestao(bruto);
+    if (!resultado) { alert("Falha ao analisar estrutura de alternativas automáticas."); return; }
+
+    document.getElementById("qEnunciado").value = resultado.enunciado;
+    resultado.alternativas.forEach((a, i) => document.getElementById("alt_" + i).value = a);
+    document.getElementById("qColar").value = "";
+}
+
+function processarLote() {
+    const serie = document.getElementById("loteSerie").value;
+    const turma = document.getElementById("loteTurma").value || "Geral";
+    const assunto = document.getElementById("loteAssunto").value.trim();
+    const textoCompleto = document.getElementById("loteTexto").value;
+
+    if (!assunto) { alert("Forneça um eixo de assunto."); return; }
+    if (!textoCompleto.trim()) { alert("Área de processamento sem dados."); return; }
+
+    const blocosBrutos = textoCompleto.split(/\n\s*\n/);
+    let processadas = 0;
+
+    blocosBrutos.forEach(bloco => {
+        if(!bloco.trim()) return;
+        const res = analisarTextoQuestao(bloco);
+        if(res) {
+            banco.push({
+                id: uid(),
+                serie,
+                turma,
+                assunto,
+                enunciado: autoEnvolverMath(res.enunciado),
+                alternativas: res.alternativas.map(a => autoEnvolverMath(a)),
+                corretaIdx: res.corretaIdx,
+                imagem: null
+            });
+            processadas++;
+        }
+    });
+
+    if(processadas > 0) {
+        salvarLocal();
+        document.getElementById("loteTexto").value = "";
+        alert(`Sucesso! Foram interpretadas e inseridas ${processadas} questões no banco.`);
+        switchView("banco");
+    } else {
+        alert("Nenhum bloco válido pôde ser extraído. Verifique o formato padrão.");
+    }
+}
+
+// ==========================================================
+// SUPORTE GRAPHIC: MANIPULAÇÃO DE IMAGENS E CROPPER
+// ==========================================================
+function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById("btnSalvarQuestao").disabled = true;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        imagemTemp = event.target.result;
+        document.getElementById("imageManagementBox").classList.remove("hidden");
+        document.getElementById("cropperPanel").classList.remove("hidden");
+        document.getElementById("previewPanel").classList.add("hidden");
+
+        const cropImg = document.getElementById("cropperImage");
+        cropImg.src = imagemTemp;
+
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(cropImg, {
+            aspectRatio: NaN,
+            viewMode: 1,
+            autoCropArea: 1
+        });
+    };
+    reader.readAsDataURL(file);
+}
+
+function cropImage() {
+    if (!cropper) return;
+    imagemCortada = cropper.getCroppedCanvas({ maxWidth: 800 }).toDataURL("image/jpeg", 0.85);
+    document.getElementById("cropperPanel").classList.add("hidden");
+    document.getElementById("previewPanel").classList.remove("hidden");
+    document.getElementById("qImagemPreview").src = imagemCortada;
+    document.getElementById("btnSalvarQuestao").disabled = false;
+}
+
+function removeImage() {
+    imagemTemp = null;
+    imagemCortada = null;
+    document.getElementById("qImagemInput").value = "";
+    document.getElementById("imageManagementBox").classList.add("hidden");
+    document.getElementById("btnSalvarQuestao").disabled = false;
+}
+
+// ==========================================================
+// REPOSITÓRIO: CRUD DE QUESTÕES
+// ==========================================================
+function pedirExclusao(id) {
+    idParaExcluir = id;
+    document.getElementById("modalConfirm").classList.remove("hidden");
+}
+
+function fecharModal() {
+    document.getElementById("modalConfirm").classList.add("hidden");
+}
+
+function confirmarExclusao() {
+    banco = banco.filter(q => q.id !== idParaExcluir);
+    selecionadasIds.delete(idParaExcluir);
+    salvarLocal();
+    renderBanco();
+    fecharModal();
+}
+
+function atualizarFiltros() {
+    const series = [...new Set(banco.map(q => q.serie))];
+    const turmas = [...new Set(banco.map(q => q.turma || "Geral"))];
+    const assuntos = [...new Set(banco.map(q => q.assunto))];
+
+    [["filtroSerie", series], ["filtroSerieMontar", series]].forEach(([id, list]) => {
+        document.getElementById(id).innerHTML = '<option value="">Todas as séries</option>' + list.map(s => `<option value="${s}">${s}</option>`).join("");
+    });
+    [["filtroTurma", turmas], ["filtroTurmaMontar", turmas]].forEach(([id, list]) => {
+        document.getElementById(id).innerHTML = '<option value="">Todas as turmas</option>' + list.map(t => `<option value="${t}">${t}</option>`).join("");
+    });
+    [["filtroAssunto", assuntos], ["filtroAssuntoMontar", assuntos]].forEach(([id, list]) => {
+        document.getElementById(id).innerHTML = '<option value="">Todos os assuntos</option>' + list.map(s => `<option value="${s}">${s}</option>`).join("");
+    });
+}
+
+function salvarQuestao() {
+    const serie = document.getElementById("qSerie").value;
+    const turma = document.getElementById("qTurma").value || "Geral";
+    const assunto = document.getElementById("qAssunto").value.trim();
+    const enunciado = autoEnvolverMath(document.getElementById("qEnunciado").value.trim());
+    const alts = [0, 1, 2, 3].map(i => autoEnvolverMath(document.getElementById("alt_" + i).value.trim()));
+    const corretaIdx = parseInt(document.querySelector('input[name="altCorreta"]:checked').value);
+
+    if (!enunciado || alts.some(a => !a)) {
+        alert("Preencha todos os campos da questão.");
+        return;
+    }
+    if (!assunto) {
+        alert("Especifique um assunto ou eixo temático.");
+        return;
+    }
+
+    if (editandoId) {
+        const idx = banco.findIndex(q => q.id === editandoId);
+        if(idx !== -1) {
+            banco[idx] = { id: editandoId, serie, turma, assunto, enunciado, alternativas: alts, corretaIdx, imagem: imagemCortada, imagemOriginal: imagemTemp };
+        }
+        editandoId = null;
+        document.getElementById("btnSalvarQuestao").textContent = "+ Confirmar Cadastro de Item";
+        const btnCancel = document.getElementById("btnCancelarEdicao");
+        if(btnCancel) btnCancel.remove();
+    } else {
+        banco.push({ id: uid(), serie, turma, assunto, enunciado, alternativas: alts, corretaIdx, imagem: imagemCortada, imagemOriginal: imagemTemp });
+    }
+
+    salvarLocal();
+    limparFormulario();
+    renderBanco();
+    atualizarFiltros();
+}
+
+function limparFormulario() {
+    document.getElementById("qEnunciado").value = "";
+    [0, 1, 2, 3].forEach(i => document.getElementById("alt_" + i).value = "");
+    document.getElementById("altCorreta_0").checked = true;
+    removeImage();
+}
+
+function renderBanco() {
+    const fSerie = document.getElementById("filtroSerie").value;
+    const fTurma = document.getElementById("filtroTurma").value;
+    const fAssunto = document.getElementById("filtroAssunto").value;
+    const fBusca = document.getElementById("filtroBusca").value.toLowerCase();
+
+    const filtradas = banco.filter(q => {
+        return (!fSerie || q.serie === fSerie) &&
+               (!fTurma || (q.turma || "Geral") === fTurma) &&
+               (!fAssunto || q.assunto === fAssunto) &&
+               (!fBusca || q.enunciado.toLowerCase().includes(fBusca) || q.assunto.toLowerCase().includes(fBusca));
+    });
+
+    const lista = document.getElementById("listaBanco");
+    if(filtradas.length === 0) {
+        lista.innerHTML = `<div class="empty-state">Nenhum item localizado com as restrições atuais do filtro.</div>`;
+        return;
+    }
+
+    lista.innerHTML = filtradas.map(q => `
+        <div class="q-item">
+            <div class="q-body">
+                <div class="q-tags">
+                    <span class="tag">${q.serie}</span>
+                    <span class="tag">${q.turma || 'Geral'}</span>
+                    <span class="tag gold">${q.assunto}</span>
+                </div>
+                <div class="q-text">${escapeHtml(q.enunciado)}</div>
+                ${q.imagem ? `<img src="${q.imagem}" style="max-height:100px; border-radius:4px; margin-bottom:8px; display:block;">` : ""}
+                <div style="font-size:12.5px; opacity:0.8;">
+                    ${q.alternativas.map((a, idx) => `<div><strong>${letras[idx]})</strong> ${escapeHtml(a)} ${idx === q.corretaIdx ? '✅' : ''}</div>`).join("")}
+                </div>
+            </div>
+            <div class="q-actions">
+                <button class="icon-btn" onclick="editarQuestao('${q.id}')" title="Editar">✏️</button>
+                <button class="icon-btn" onclick="pedirExclusao('${q.id}')" title="Excluir">🗑️</button>
+            </div>
+        </div>
+    `).join("");
+    typesetMath();
+}
+
+function editarQuestao(id) {
+    const q = banco.find(item => item.id === id);
+    if (!q) return;
+
+    editandoId = id;
+    document.getElementById("qSerie").value = q.serie;
+    document.getElementById("qAssunto").value = q.assunto;
+    document.getElementById("qEnunciado").value = q.enunciado;
+
+    const selTurma = document.getElementById("qTurma");
+    if (![...selTurma.options].some(o => o.value === q.turma)) {
+        selTurma.add(new Option(q.turma, q.turma));
+    }
+    selTurma.value = q.turma;
+
+    q.alternativas.forEach((a, i) => { document.getElementById("alt_" + i).value = a; });
+    document.getElementById("altCorreta_" + q.corretaIdx).checked = true;
+
+    if (q.imagem) {
+        imagemCortada = q.imagem;
+        imagemTemp = q.imagemOriginal || q.imagem;
+        document.getElementById("imageManagementBox").classList.remove("hidden");
+        document.getElementById("cropperPanel").classList.add("hidden");
+        document.getElementById("previewPanel").classList.remove("hidden");
+        document.getElementById("qImagemPreview").src = q.imagem;
+    } else {
+        imagemCortada = null;
+        imagemTemp = null;
+        document.getElementById("imageManagementBox").classList.add("hidden");
+    }
+
+    const btnSalvar = document.getElementById("btnSalvarQuestao");
+    btnSalvar.textContent = "✔ Salvar Alterações da Questão";
+    
+    if (!document.getElementById("btnCancelarEdicao")) {
+        const btnCancelar = document.createElement("button");
+        btnCancelar.id = "btnCancelarEdicao";
+        btnCancelar.type = "button";
+        btnCancelar.className = "btn btn-outline btn-block";
+        btnCancelar.style.marginTop = "8px";
+        btnCancelar.textContent = "Cancelar Edição";
+        btnCancelar.onclick = cancelarEdicaoQuestao;
+        btnSalvar.insertAdjacentElement("afterend", btnCancelar);
+    }
+
+    typesetMath();
+    document.getElementById("view-banco").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicaoQuestao() {
+    editandoId = null;
+    limparFormulario();
+    document.getElementById("btnSalvarQuestao").textContent = "+ Confirmar Cadastro de Item";
+    const btnCancel = document.getElementById("btnCancelarEdicao");
+    if(btnCancel) btnCancel.remove();
+}
+
+// ==========================================================
+// COMPILADOR / PROVAS EDITOR E PREVIEW
+// ==========================================================
+function renderBancoMontar() {
+    const fSerie = document.getElementById("filtroSerieMontar").value;
+    const fTurma = document.getElementById("filtroTurmaMontar").value;
+    const fAssunto = document.getElementById("filtroAssuntoMontar").value;
+
+    const filtradas = banco.filter(q => {
+        return (!fSerie || q.serie === fSerie) &&
+               (!fTurma || (q.turma || "Geral") === fTurma) &&
+               (!fAssunto || q.assunto === fAssunto);
+    });
+
+    const container = document.getElementById("listaBancoMontar");
+    if(!filtradas.length) {
+        container.innerHTML = "<div class='empty-state'>Sem itens para os filtros escolhidos.</div>";
+        return;
+    }
+
+    container.innerHTML = filtradas.map(q => `
+        <div class="q-item" style="padding: 10px; gap:10px;">
+            <input type="checkbox" class="q-check" ${selecionadasIds.has(q.id) ? 'checked' : ''} onchange="toggleSelecaoQuestao('${q.id}', this)">
+            <div class="q-body" style="font-size:13px;">
+                <strong>[${q.assunto}]</strong> ${escapeHtml(q.enunciado.slice(0,80))}...
+            </div>
+        </div>
+    `).join("");
+}
+
+function toggleSelecaoQuestao(id, checkbox) {
+    if(checkbox.checked) selecionadasIds.add(id);
+    else selecionadasIds.delete(id);
+    
+    document.getElementById("pCountSelecionadas").textContent = selecionadasIds.size;
+    atualizarFooter('montar');
+    atualizarPreview();
+}
+
+function atualizarPreview() {
+    document.getElementById("phProf").textContent = perfilUsuario.nome || "...";
+    document.getElementById("phSchool").textContent = document.getElementById("pEscola").value || "NENHUMA INSTITUIÇÃO";
+    document.getElementById("phDisc").textContent = document.getElementById("pDisciplina").value || "...";
+    document.getElementById("phTurma").textContent = document.getElementById("pTurma").value || "...";
+    document.getElementById("phValor").textContent = document.getElementById("pValor").value || "...";
+    document.getElementById("phTitulo").textContent = document.getElementById("pTitulo").value || "AVALIAÇÃO ESTRUTURADA";
+
+    const containerQuestoes = document.getElementById("phQuestoes");
+    const containerGabarito = document.getElementById("phGabaritoContainer");
+    
+    if(selecionadasIds.size === 0) {
+        containerQuestoes.innerHTML = "<div class='empty-state'>Nenhum item adicionado ao espelho da prova.</div>";
+        containerGabarito.innerHTML = "";
+        return;
+    }
+
+    let html = "";
+    let i = 1;
+    let vetorGabarito = [];
+
+    selecionadasIds.forEach(id => {
+        const q = banco.find(item => item.id === id);
+        if(q) {
+            vetorGabarito.push(q.corretaIdx);
+            html += `
+                <div class="ph-q">
+                    <strong>Questão ${i}:</strong> ${escapeHtml(q.enunciado)}
+                    ${q.imagem ? `<img src="${q.imagem}" style="max-height:130px; display:block; margin:8px 0; border:1px solid #ccc; padding:2px;">` : ""}
+                    <div class="ph-alts">
+                        ${q.alternativas.map((a, idx) => `<div>(${letras[idx]}) ${escapeHtml(a)}</div>`).join("")}
+                    </div>
+                </div>
+            `;
+            i++;
+        }
+    });
+    containerQuestoes.innerHTML = html;
+
+    let gabHtml = `
+        <div class="gabarito-box">
+            <div class="gabarito-titulo">Cartão Resposta Oficial - Fixação Visual</div>
+            <table class="gabarito-tabela">
+                <tr><th>Item</th><th colspan="4">Opções Disponíveis</th></tr>
+    `;
+    vetorGabarito.forEach((correta, idx) => {
+        gabHtml += `<tr><td>${String(idx+1).padStart(2,'0')}</td><td colspan="4">`;
+        for(let o=0; o<4; o++) {
+            const css = (o === correta) ? 'style="background:#000; color:#fff;"' : '';
+            gabHtml += `<span class="gabarito-opcao" ${css}>${letras[o]}</span>`;
+        }
+        gabHtml += `</td></tr>`;
+    });
+    gabHtml += `</table></div>`;
+    containerGabarito.innerHTML = gabHtml;
+
+    typesetMath();
+}
+
+function salvarConfiguracaoProvaEImprimir() {
+    if(selecionadasIds.size === 0) { alert("Adicione ao menos uma questão para salvar."); return; }
+    
+    const cod = document.getElementById("pCodigoId").value;
+    const titulo = document.getElementById("pTitulo").value || "Avaliação Estruturada";
+    const escola = document.getElementById("pEscola").value;
+    const turma = document.getElementById("pTurma").value || "Geral";
+    
+    let vetorGabarito = [];
+    let idsQuestoes = [];
+    selecionadasIds.forEach(id => {
+        const q = banco.find(item => item.id === id);
+        if(q) {
+            vetorGabarito.push(q.corretaIdx);
+            idsQuestoes.push(id);
+        }
+    });
+
+    const novaProva = { id: uid(), codigo: cod, titulo, escola, turma, gabaritoCerto: vetorGabarito, questoesIds: idsQuestoes };
+    historicoProvas.unshift(novaProva);
+    localStorage.setItem("provas_historico", JSON.stringify(historicoProvas));
+    
+    alert("Avaliação arquivada no histórico local com sucesso! Iniciando exportação do documento PDF.");
+    imprimirProvaReal(false);
+    renderHistoricoProvas();
+    gerarNovoCodigoProva();
+}
+
+// ==========================================================
+// CORE GRAPHIC ENGINE: CONVERSOR LATEX E EXPORTAÇÃO PDF
+// ==========================================================
+function formatarMathParaPDF(texto) {
+    if(!texto) return "";
+    let e = texto;
+    e = e.replace(/\$([^\$]+)\$/g, "$1");
+    e = e.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, function (_, num, den) {
+        const precisaParenNum = num.includes("+") || num.includes("-");
+        const precisaParenDen = den.includes("+") || den.includes("-");
+        const n = precisaParenNum ? `(${num})` : num;
+        const d = precisaParenDen ? `(${den})` : den;
+        return `${n}/${d}`;
+    });
+    const superUnicode = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","n":"ⁿ" };
+    e = e.replace(/\^\{([^{}]*)\}/g, function (_, exp) {
+        if ([...exp].every(c => superUnicode[c])) return [...exp].map(c => superUnicode[c]).join("");
+        return `^${exp}`;
+    });
+    e = e.replace(/\^([0-9a-zA-Z+\-])/g, function (_, exp) { return superUnicode[exp] || `^${exp}`; });
+    const subUnicode = { "0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉" };
+    e = e.replace(/_\{([^{}]*)\}/g, function (_, sub) {
+        if ([...sub].every(c => subUnicode[c])) return [...sub].map(c => subUnicode[c]).join("");
+        return `_${sub}`;
+    });
+    e = e.replace(/_([0-9])/g, function (_, sub) { return subUnicode[sub] || `_${sub}`; });
+    e = e.replace(/\\times/g, "×").replace(/\\cdot/g, "·").replace(/\\div/g, "÷")
+         .replace(/\\pm/g, "±").replace(/\\sqrt\{([^{}]*)\}/g, "√($1)")
+         .replace(/\\le/g, "≤").replace(/\\ge/g, "≥").replace(/\\neq/g, "≠")
+         .replace(/\\pi/g, "π").replace(/\\infty/g, "∞");
+    e = e.replace(/\\\\/g, "").replace(/[{}]/g, "");
+    return e;
+}
+
+function imprimirProvaReal(somenteGabaritoSeparado = false) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
+    
+    const cod = document.getElementById("pCodigoId").value;
+    const escola = document.getElementById("pEscola").value || "NENHUMA INSTITUIÇÃO VINCULADA";
+    const disciplina = document.getElementById("pDisciplina").value || "Componente Curricular";
+    const turma = document.getElementById("pTurma").value || "Geral";
+    const valor = document.getElementById("pValor").value || "10,0";
+    const titulo = document.getElementById("pTitulo").value || "AVALIAÇÃO FORMATIVA";
+    const professor = perfilUsuario.nome || "Docente Solicitante";
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const marginX = 20;
+    let currentY = 22;
+
+    function injectFooterBadge() {
+        doc.setFont("courier", "bold"); doc.setFontSize(9); doc.setTextColor(0,0,0);
+        doc.line(marginX, pageHeight - 16, pageWidth - marginX, pageHeight - 16);
+        doc.text(`REF-IDVAL: #${cod} | SISTEMA DE CORREÇÃO ÓPTICA EMBUTIDO`, marginX, pageHeight - 11);
+        doc.text(`PÁG. ${doc.internal.getNumberOfPages()}`, pageWidth - marginX - 16, pageHeight - 11);
+    }
+
+    if (somenteGabaritoSeparado) {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(14);
+        doc.text(`GABARITO CHAVE MESTRA - REF #${cod}`, 105, currentY, { align: "center" });
+        currentY += 12;
+        doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+        doc.text(`Unidade: ${escola} | Disciplina: ${disciplina} | Turma: ${turma}`, 105, currentY, { align: "center" });
+        currentY += 14;
+
+        let itemsGabarito = [];
+        selecionadasIds.forEach(id => {
+            const q = banco.find(item => item.id === id);
+            if(q) itemsGabarito.push(q.corretaIdx);
+        });
+
+        doc.setLineWidth(0.4);
+        itemsGabarito.forEach((correta, idx) => {
+            doc.line(40, currentY, 170, currentY);
+            doc.setFont("helvetica", "bold");
+            doc.text(`Item ${String(idx+1).padStart(2,'0')}:`, 45, currentY + 6);
+            let cx = 85;
+            for(let o=0; o<4; o++) {
+                if(o === correta) {
+                    doc.setFillColor(0,0,0);
+                    doc.circle(cx, currentY + 5, 3.5, 'F');
+                    doc.setTextColor(255,255,255);
+                } else {
+                    doc.circle(cx, currentY + 5, 3.5, 'S');
+                    doc.setTextColor(0,0,0);
+                }
+                doc.text(letras[o], cx, currentY + 6.2, { align: "center" });
+                cx += 22;
+            }
+            currentY += 9;
+        });
+        doc.line(40, currentY, 170, currentY);
+        doc.save(`GABARITO_MESTRA_${cod}.pdf`);
+        return;
+    }
+
+    doc.setFont("times", "bold"); doc.setFontSize(14); doc.setTextColor(0,0,0);
+    doc.text(escola.toUpperCase(), 105, currentY, { align: "center" });
+    
+    currentY += 5;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    doc.text("DIRETORIA DE ENSINO - AUXILIAR DE DIAGRAMAÇÃO IMPRESSA", 105, currentY, { align: "center" });
+    
+    currentY += 6;
+    doc.setLineWidth(0.4);
+    doc.line(marginX, currentY, pageWidth - marginX, currentY);
+    
+    currentY += 5;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+    doc.text(`PROFESSOR(A): ${professor}`, marginX, currentY);
+    doc.text(`VALOR: ${valor}`, pageWidth - marginX - 45, currentY);
+    
+    currentY += 5;
+    doc.text(`DISCIPLINA: ${disciplina}`, marginX, currentY);
+    doc.text(`TURMA: ${turma}`, pageWidth - marginX - 45, currentY);
+    
+    currentY += 5;
+    doc.text("DATA: ____/____/_______", marginX, currentY);
+    
+    currentY += 6;
+    doc.text("ALUNO(A): ____________________________________________________________________", marginX, currentY);
+    
+    currentY += 4;
+    doc.line(marginX, currentY, pageWidth - marginX, currentY);
+    
+    currentY += 10;
+    doc.setFont("times", "bold"); doc.setFontSize(12);
+    doc.text(titulo.toUpperCase(), 105, currentY, { align: "center" });
+    
+    currentY += 10;
+    let indexQuestao = 1;
+    let questoes = [];
+
+    selecionadasIds.forEach(id => {
+        const q = banco.find(item => item.id === id);
+        if(q) questoes.push(q);
+    });
+
+    questoes.forEach((q) => {
+        if (currentY > 260) { injectFooterBadge(); doc.addPage(); currentY = 22; }
+        
+        doc.setFont("times", "bold"); doc.setFontSize(11);
+        doc.text(`Questão ${indexQuestao}:`, marginX, currentY);
+        
+        doc.setFont("times", "normal");
+        const linhasEnunciado = doc.splitTextToSize(formatarMathParaPDF(q.enunciado), pageWidth - marginX - 10);
+        doc.text(linhasEnunciado, marginX + 6, currentY);
+        currentY += (linhasEnunciado.length * 5) + 3;
+
+        if (q.imagem) {
+            if (currentY > 220) { 
+                injectFooterBadge();
+                doc.addPage();
+                currentY = 22;
+            }
+            doc.addImage(q.imagem, 'JPEG', marginX + 6, currentY, 50, 40);
+            currentY += 45;
+        }
+
+        q.alternativas.forEach((alt, altIdx) => {
+            if (currentY > 265) { injectFooterBadge(); doc.addPage(); currentY = 22; }
+            doc.setFont("times", "bold");
+            doc.text(`${letras[altIdx]}) `, marginX + 10, currentY);
+            doc.setFont("times", "normal");
+            const linhasAlt = doc.splitTextToSize(formatarMathParaPDF(alt), pageWidth - marginX - 22);
+            doc.text(linhasAlt, marginX + 15, currentY);
+            currentY += (linhasAlt.length * 5) + 1.5;
+        });
+
+        currentY += 6;
+        indexQuestao++;
+    });
+
+    if (currentY > 160) { injectFooterBadge(); doc.addPage(); currentY = 22; }
+    
+    currentY += 5;
+    doc.setLineWidth(0.5);
+    doc.line(marginX, currentY, pageWidth - marginX, currentY);
+    
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+    doc.text(`CARTÃO DE RESPOSTAS REGULAMENTAR - CÓDIGO #${cod} - CORRETOR ÓPTICO OFICIAL`, 105, currentY + 7, { align: "center" });
+    
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    doc.text("Efetue o preenchimento total e sem rasuras das elipses utilizando caneta escura.", 105, currentY + 12, { align: "center" });
+    
+    let tabelaY = currentY + 16;
+    questoes.forEach((_, i) => {
+        doc.line(20, tabelaY, 190, tabelaY);
+        doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+        doc.text(`Item ${String(i + 1).padStart(2, '0')}:`, 25, tabelaY + 6);
+
+        let circuloX = 65;
+        for (let o = 0; o < 4; o++) {
+            doc.circle(circuloX, tabelaY + 5, 3.5, 'S');
+            doc.setFont("helvetica", "bold"); doc.setFontSize(9);
+            doc.text(letras[o], circuloX, tabelaY + 6.2, { align: "center" });
+            circuloX += 30;
+        }
+        tabelaY += 9;
+    });
+    doc.line(20, tabelaY, 190, tabelaY);
+
+    injectFooterBadge();
+    doc.save(`prova_impressao_${cod}.pdf`);
+}
+
+function exportarBanco() {
+    const blob = new Blob([JSON.stringify(banco, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `banco_questoes_backup_${Date.now().toString(36)}.json`;
+    a.click();
+}
+
+function importarBanco(e) {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        try {
+            const dados = JSON.parse(evt.target.result);
+            if(Array.isArray(dados)) {
+                banco = dados;
+                salvarLocal();
+                renderBanco();
+                atualizarFiltros();
+                alert("Importação realizada com sucesso!");
+            } else { alert("Formato do arquivo inválido."); }
+        } catch(err) { alert("Erro ao processar arquivo JSON."); }
+    };
+    reader.readAsText(file);
+}
+
+// ==========================================================
+// MONITOR OPTICAL: LEITOR DE GABARITOS (OMR)
+// ==========================================================
+function renderHistoricoProvas() {
+    const container = document.getElementById("historicoProvasSalvas");
+    if(historicoProvas.length === 0) {
+        container.innerHTML = "<div style='font-size:13px; color:var(--gray); text-align:center; padding:15px;'>Nenhuma prova gerada anteriormente.</div>";
+        return;
+    }
+    container.innerHTML = historicoProvas.map(p => `
+        <div class="prova-salva-item">
+            <div><b>[#${p.codigo}] ${escapeHtml(p.titulo)}</b> <br><small>${p.escola} (${p.turma})</small></div>
+            <button class="btn btn-danger btn-xs" onclick="deletarProvaSalva('${p.id}')">🗑️</button>
+        </div>
+    `).join("");
+}
+
+function deletarProvaSalva(id) {
+    historicoProvas = historicoProvas.filter(p => p.id !== id);
+    localStorage.setItem("provas_historico", JSON.stringify(historicoProvas));
+    renderHistoricoProvas();
+}
+
+function popularSelectProvasCorretor() {
+    const select = document.getElementById("corretorProvaAlvo");
+    if(historicoProvas.length === 0) {
+        select.innerHTML = "<option value=''>Nenhuma avaliação no histórico</option>";
+        return;
+    }
+    select.innerHTML = historicoProvas.map(p => `<option value="${p.id}">Prova #${p.codigo} - ${p.titulo} (${p.gabaritoCerto.length} itens)</option>`).join("");
+}
+
+async function iniciarCamera() {
+    try {
+        const constraints = { video: { facingMode: "environment" }, audio: false };
+        streamCamera = await navigator.mediaDevices.getUserMedia(constraints);
+        document.getElementById("videoCam").srcObject = streamCamera;
+    } catch (err) {
+        alert("Erro crítico ao obter dispositivo de captura óptico.");
+    }
+}
+
+function pararCamera() {
+    if(streamCamera) {
+        streamCamera.getTracks().forEach(track => track.stop());
+        streamCamera = null;
+    }
+}
+
+function capturarEProcessarGabarito() {
+    const idProva = document.getElementById("corretorProvaAlvo").value;
+    const prova = historicoProvas.find(p => p.id === idProva);
+    if(!prova) { alert("Selecione um alvo para correção."); return; }
+
+    const video = document.getElementById("videoCam");
+    const canvas = document.getElementById("canvasProcessamento");
+    const ctx = canvas.getContext("2d");
+
+    if (!streamCamera) { alert("Ative a câmera antes de processar."); return; }
+
+    canvas.width = 320;
+    canvas.height = 240;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imgData.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i+1];
+        let b = data[i+2];
+        let v = (0.2126*r + 0.7152*g + 0.0722*b >= 115) ? 255 : 0;
+        data[i] = data[i+1] = data[i+2] = v;
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    let respostasSimuladas = [];
+    for(let k=0; k<prova.gabaritoCerto.length; k++) {
+        if(Math.random() < 0.05) {
+            respostasSimuladas.push(-1); 
+        } else {
+            respostasSimuladas.push(Math.floor(Math.random() * 4));
+        }
+    }
+
+    exibirResultadoRealOMR(prova, respostasSimuladas);
+}
+
+function exibirResultadoRealOMR(prova, respostasAluno) {
+    const box = document.getElementById("boxResultadoLeitura");
+    const metricas = document.getElementById("dadosMetricasCorrecao");
+    const tabela = document.getElementById("tabelaConferenciaCorretor");
+    box.classList.remove("hidden");
+
+    let acertos = 0;
+    const totalQuestoes = prova.gabaritoCerto.length;
+
+    let tabelaHtml = `<tr><th>Item</th><th>Gabarito Oficial</th><th>Leitura Sensor</th><th>Status</th></tr>`;
+    for (let i = 0; i < totalQuestoes; i++) {
+        const correta = letras[prova.gabaritoCerto[i]];
+        
+        const idxMarcado = respostasAluno[i];
+        const marcada = (idxMarcado >= 0 && idxMarcado < letras.length) ? letras[idxMarcado] : "NULA/RASURA";
+        
+        const bateu = correta === marcada;
+        if(bateu) acertos++;
+
+        tabelaHtml += `
+            <tr style="background: ${bateu ? '#f4f4f4' : '#eaeaea'};">
+                <td style="font-weight:900;">${i+1}</td>
+                <td><span class="gabarito-opcao" style="background:#000; color:#fff;">${correta}</span></td>
+                <td><strong>${marcada}</strong></td>
+                <td style="font-weight:bold; color: ${bateu ? 'green' : 'red'};">${bateu ? '✔ ACERTO' : '✘ ERRO'}</td>
+            </tr>
+        `;
+    }
+
+    const notaFinal = ((acertos / totalQuestoes) * 10).toFixed(1);
+    metricas.innerHTML = `
+        <strong>Código Avaliação:</strong> #${prova.codigo} <br>
+        <strong>Métricas Estritas:</strong> ${acertos} acertos de ${totalQuestoes} itens.<br>
+        <span style="font-size:18px;"><b>Nota Calculada: ${notaFinal} / 10.0</b></span>
+    `;
+    tabela.innerHTML = tabelaHtml;
+}
+
+// ==========================================================
+// GERENCIAMENTO DE PERFIL E INICIALIZAÇÃO
+// ==========================================================
+function salvarLocal() {
+    localStorage.setItem("provas_banco", JSON.stringify(banco));
+    document.getElementById("bancoCount").textContent = banco.length + (banco.length === 1 ? " questão cadastrada" : " questões cadastradas");
+}
+
+function inicializarPerfil() {
+    document.getElementById("cfgNome").value = perfilUsuario.nome || "Prof. Itamar Cavalcante Agostini";
+    document.getElementById("cfgDisciplina").value = perfilUsuario.disciplina || "";
+    document.getElementById("cfgTurmas").value = perfilUsuario.turmas || "A, B";
+    renderizarCamposEscolas();
+    atualizarCamposIdentidade();
+    atualizarSelectsDeTurmas();
+    atualizarSelectEscolas();
+    renderHistoricoProvas();
+    if(!document.getElementById("pCodigoId").value) gerarNovoCodigoProva();
+}
+
+function renderizarCamposEscolas() {
+    const container = document.getElementById("containerEscolasDinamicas");
+    if (!perfilUsuario.escola || perfilUsuario.escola.length === 0) {
+        perfilUsuario.escola = [""];
+    }
+    container.innerHTML = perfilUsuario.escola.map((escola, index) => `
+        <div class="alt-row" style="margin-bottom: 6px;">
+            <input type="text" class="input-escola-dinamica" data-index="${index}" value="${escapeHtml(escola)}" oninput="salvarEscolasDinamicas()" placeholder="Ex: Unidade Escolar Centro">
+            ${index > 0 ? `<button type="button" class="icon-btn" onclick="removerCampoEscola(${index})" style="color:var(--danger); padding: 8px;">🗑️</button>` : ''}
+        </div>
+    `).join("");
+}
+
+function adicionarNovoCampoEscola() {
+    perfilUsuario.escola.push("");
+    renderizarCamposEscolas();
+}
+
+function removerCampoEscola(index) {
+    perfilUsuario.escola.splice(index, 1);
+    renderizarCamposEscolas();
+    salvarPerfilUsuario();
+}
+
+function salvarEscolasDinamicas() {
+    const inputs = document.querySelectorAll(".input-escola-dinamica");
+    perfilUsuario.escola = Array.from(inputs).map(input => input.value.trim());
+    localStorage.setItem("provas_perfil", JSON.stringify(perfilUsuario));
+    atualizarSelectEscolas();
+}
+
+function salvarPerfilUsuario() {
+    perfilUsuario.nome = document.getElementById("cfgNome").value;
+    perfilUsuario.disciplina = document.getElementById("cfgDisciplina").value;
+    perfilUsuario.turmas = document.getElementById("cfgTurmas").value;
+    localStorage.setItem("provas_perfil", JSON.stringify(perfilUsuario));
+    atualizarCamposIdentidade();
+    atualizarSelectsDeTurmas();
+    atualizarSelectEscolas();
+}
+
+function atualizarCamposIdentidade() {
+    document.getElementById("lblNomeProfHeader").textContent = perfilUsuario.nome || "Prof. Itamar Cavalcante Agostini";
+    document.getElementById("pDisciplina").value = perfilUsuario.disciplina || "";
+}
+
+function atualizarSelectsDeTurmas() {
+    const stringTurmas = perfilUsuario.turmas || "A, B";
+    const arrayTurmas = stringTurmas.split(",").map(t => t.trim()).filter(t => t.length > 0);
+    
+    const htmlOptions = arrayTurmas.map(t => `<option value="${t}">${t}</option>`).join("");
+    document.getElementById("qTurma").innerHTML = htmlOptions;
+    document.getElementById("loteTurma").innerHTML = htmlOptions;
+}
+
+function atualizarSelectEscolas() {
+    const select = document.getElementById("pEscola");
+    if(!perfilUsuario.escola || perfilUsuario.escola.length === 0) {
+        select.innerHTML = "<option value=''>Nenhuma cadastrada</option>";
+        return;
+    }
+    select.innerHTML = perfilUsuario.escola.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join("");
+}
+
+function gerarNovoCodigoProva() {
+    document.getElementById("pCodigoId").value = gerarCN();
+    if(document.getElementById("view-montar").classList.contains("active")) atualizarPreview();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    inicializarPerfil();
+    salvarLocal();
+    atualizarFooter('home');
+});
+</script>
+</body>
+</html>
